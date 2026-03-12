@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CineScore - Movie Reviews & Ratings{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-film"></i>
+                <span>CineScore</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Home</a></li>
+                <li><a href="{{ url_for('movies') }}" class="{% if request.endpoint == 'movies' %}active{% endif %}">Movies</a></li>
+                <li><a href="{{ url_for('reviews') }}" class="{% if request.endpoint == 'reviews' %}active{% endif %}">Reviews</a></li>
+                <li><a href="{{ url_for('admin') }}" class="{% if request.endpoint == 'admin' %}active{% endif %}">Admin</a></li>
+            </ul>
+            <div class="search-box">
+                <input type="text" id="globalSearch" placeholder="Search movies...">
+                <button onclick="performGlobalSearch()"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Page Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <div class="logo">
+                    <i class="fas fa-film"></i>
+                    <span>CineScore</span>
+                </div>
+                <p>Your trusted source for movie ratings, reviews, and personalized recommendations. Full REST API powered.</p>
+                <div class="social-links">
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-instagram"></i></a>
+                    <a href="#"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+            <div class="footer-section">
+                <h3>Quick Links</h3>
+                <ul>
+                    <li><a href="{{ url_for('index') }}">Home</a></li>
+                    <li><a href="{{ url_for('movies') }}">Movies</a></li>
+                    <li><a href="{{ url_for('reviews') }}">Reviews</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>API Endpoints</h3>
+                <ul>
+                    <li><a href="/api/movies">/api/movies</a></li>
+                    <li><a href="/api/reviews">/api/reviews</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <ul>
+                    <li><i class="fas fa-envelope"></i> admin@cinescore.com</li>
+                    <li><i class="fas fa-code"></i> REST API Docs</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 CineScore. Full RESTful Movie Platform. Flask + MySQL.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+
+    <!-- Additional Base JS -->
+    <script>
+        // Global search
+        function performGlobalSearch() {
+            const query = document.getElementById('globalSearch').value;
+            if (query) window.location.href = `/movies?search=${encodeURIComponent(query)}`;
+        }
+        
+        // Flash auto-hide
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.flash-message').forEach(msg => {
+                setTimeout(() => msg.style.opacity = '0', 4000);
+                setTimeout(() => msg.remove(), 4500);
+            });
+        });
+    </script>
+
+    <style>
+        .flash-message {
+            position: fixed; top: 100px; right: 2rem; padding: 1rem 1.5rem; border-radius: 8px;
+            color: white; font-weight: 500; z-index: 10001; max-width: 400px;
+            transform: translateX(100%); animation: slideInRight 0.3s ease-out forwards;
+        }
+        .flash-success { background: #10b981; }
+        .flash-error { background: #ef4444; }
+        @keyframes slideInRight { to { transform: translateX(0); } }
+    </style>
+</body>
+</html>
+

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - CineScore{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-section { background: var(--bg-darker); padding: 3rem 0; }
+.admin-card { background: var(--bg-card); border-radius: var(--border-radius); padding: 2rem; margin-bottom: 2rem; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; }
+.table-responsive { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { padding: 1rem; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+th { background: rgba(255,255,255,0.05); font-weight: 600; }
+.btn-admin { padding: 0.5rem 1rem; margin: 0 0.25rem 0.25rem 0; border-radius: 6px; font-size: 0.85rem; }
+.btn-success { background: #10b981; color: white; }
+.btn-danger { background: #ef4444; color: white; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+.form-group-admin { margin-bottom: 1.5rem; }
+.form-group-admin label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-hero">
+    <div class="container">
+        <h1>Admin Dashboard</h1>
+        <p>Manage movies, reviews, and platform statistics</p>
+    </div>
+</div>
+
+<section class="admin-section">
+    <div class="container">
+        <!-- Stats Overview -->
+        <div class="stats-grid">
+            <div class="admin-card">
+                <h3>{{ stats.movies }}</h3>
+                <p>Total Movies</p>
+            </div>
+            <div class="admin-card">
+                <h3>{{ stats.reviews }}</h3>
+                <p>Total Reviews</p>
+            </div>
+            <div class="admin-card">
+                <h3>{{ stats.subscribers }}</h3>
+                <p>Subscribers</p>
+            </div>
+            <div class="admin-card">
+                <h3>{{ "%.1f"|format(stats.avg_rating) }}/10</h3>
+                <p>Avg Movie Rating</p>
+            </div>
+        </div>
+
+        <div class="admin-grid">
+            <!-- Add Movie Form -->
+            <div class="admin-card">
+                <h2><i class="fas fa-plus-circle"></i> Add New Movie</h2>
+                <form id="addMovieForm" method="POST" action="{{ url_for('admin') }}">
+                    {{ form_add_movie.hidden_tag() }}
+                    <div class="form-row">
+                        <div class="form-group-admin">
+                            <label>Title</label>
+                            {{ form_add_movie.title(class="form-control") }}
+                        </div>
+                        <div class="form-group-admin">
+                            <label>Year</label>
+                            {{ form_add_movie.year(class="form-control") }}
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group-admin">
+                            <label>Genre</label>
+                            {{ form_add_movie.genre(class="form-control") }}
+                        </div>
+                        <div class="form-group-admin">
+                            <label>Duration</label>
+                            {{ form_add_movie.duration(class="form-control") }}
+                        </div>
+                    </div>
+                    <div class="form-group-admin">
+                        <label>Description</label>
+                        {{ form_add_movie.description(class="form-control", rows=3) }}
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group-admin">
+                            <label>Image URL</label>
+                            {{ form_add_movie.image_url(class="form-control") }}
+                        </div>
+                        <div class="form-group-admin">
+                            <label>Category</label>
+                            {{ form_add_movie.category(class="form-control") }}
+                        </div>
+                    </div>
+                    <button type="submit" name="add_movie" class="btn-primary">Add Movie</button>
+                </form>
+            </div>
+
+            <!-- Recent Movies -->
+            <div class="admin-card">
+                <h2><i class="fas fa-film"></i> Recent Movies ({{ recent_movies|length }})</h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Rating</th>
+                                <th>Reviews</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for movie in recent_movies %}
+                            <tr>
+                                <td>{{ movie.id }}</td>
+                                <td>{{ movie.title[:30] }}...</td>
+                                <td>{{ movie.rating }}</td>
+                                <td>{{ movie.reviews_count }}</td>
+                                <td>
+                                    <a href="/movie/{{ movie.id }}" class="btn-admin btn-secondary">View</a>
+                                    <a href="/admin?delete_movie={{ movie.id }}" class="btn-admin btn-danger" onclick="return confirm('Delete?')">Delete</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Reviews -->
+            <div class="admin-card">
+                <h2><i class="fas fa-comment"></i> Recent Reviews ({{ recent_reviews|length }})</h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>User</th>
+                                <th>Movie</th>
+                                <th>Rating</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for review in recent_reviews %}
+                            <tr>
+                                <td>{{ review.id }}</td>
+                                <td>{{ review.reviewer_name }}</td>
+                                <td>{{ review.movie_title[:25] }}...</td>
+                                <td>{{ review.rating }}/5</td>
+                                <td>{{ review.created_at.strftime('%m/%d') }}</td>
+                                <td>
+                                    <a href="/movie/{{ review.movie_id }}#review-{{ review.id }}" class="btn-admin btn-secondary">View</a>
+                                    <a href="/admin?delete_review={{ review.id }}" class="btn-admin btn-danger" onclick="return confirm('Delete review?')">Delete</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subscribers -->
+        <div class="admin-card full-width">
+            <h2><i class="fas fa-envelope"></i> Subscribers ({{ subscribers|length }})</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Email</th>
+                            <th>Date Added</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in subscribers %}
+                        <tr>
+                            <td>{{ sub.id }}</td>
+                            <td>{{ sub.email }}</td>
+                            <td>{{ sub.created_at.strftime('%m/%d/%Y') }}</td>
+                            <td>
+                                <button onclick="exportSubscribers()" class="btn-admin btn-success">Export All</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportSubscribers() {
+    window.location.href = '/admin?export=subscribers';
+}
+
+// Auto-submit forms on action
+document.querySelectorAll('table a[href*=\"delete\"]')?.forEach(link => {
+    link.addEventListener('click', function(e) {
+        if (!confirm('Are you sure?')) e.preventDefault();
+    });
+});
+</script>
+{% endblock %}
+

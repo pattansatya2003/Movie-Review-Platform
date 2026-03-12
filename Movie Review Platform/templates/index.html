@@ -1,0 +1,302 @@
+
+{% extends "base.html" %}
+
+{% block title %}CineScore - Movie Reviews{% endblock %}
+
+{% block extra_css %}{% endblock %}
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-film"></i>
+                <span>CineScore</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#home" class="active">Home</a></li>
+                <li><a href="#movies">Movies</a></li>
+                <li><a href="#reviews">Reviews</a></li>
+                <li><a href="#recommendations">Recommendations</a></li>
+            </ul>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search movies...">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            <div class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <span class="hero-badge">Featured</span>
+            <h1 class="hero-title">{{ featured_movie.title if featured_movie else 'Dune: Part Two' }}</h1>
+            <div class="hero-meta">
+                <span class="genre">{{ featured_movie.genre if featured_movie else 'Sci-Fi, Adventure' }}</span>
+                <span class="year">{{ featured_movie.year if featured_movie else '2024' }}</span>
+                <span class="duration">{{ featured_movie.duration if featured_movie else '2h 46m' }}</span>
+            </div>
+            <div class="hero-rating">
+                <div class="stars">
+                    {% set rating = featured_movie.rating|float if featured_movie else 8.8 %}
+                    {% set full_stars = (rating / 2)|int %}
+                    {% set has_half = ((rating / 2) - full_stars) >= 0.25 %}
+                    {% for i in range(5) %}
+                        {% if i < full_stars %}
+                            <i class="fas fa-star"></i>
+                        {% elif i == full_stars and has_half %}
+                            <i class="fas fa-star-half-alt"></i>
+                        {% else %}
+                            <i class="far fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <span class="rating-number">{{ (featured_movie.rating|float if featured_movie else 8.8)|round(1) }}/10</span>
+                <span class="review-count">({{ featured_movie.reviews_count|default(125420)|format if featured_movie else '125,420' }} reviews)</span>
+            </div>
+            <p class="hero-description">
+                {{ featured_movie.description if featured_movie else 'Paul Atreides unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.' }}
+            </p>
+            <div class="hero-buttons">
+                <button class="btn-primary"><i class="fas fa-play"></i> Watch Trailer</button>
+                <button class="btn-secondary"><i class="fas fa-plus"></i> Add to Watchlist</button>
+            </div>
+        </div>
+        <div class="hero-image">
+            <img src="{{ featured_movie.image_url if featured_movie else 'https://image.tmdb.org/t/p/original/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg' }}" alt="{{ featured_movie.title if featured_movie else 'Dune Part Two' }}">
+        </div>
+    </section>
+
+    <!-- Movies Section -->
+    <section id="movies" class="movies-section">
+        <div class="section-header">
+            <h2>Popular Movies</h2>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="action">Action</button>
+                <button class="filter-btn" data-filter="drama">Drama</button>
+                <button class="filter-btn" data-filter="sci-fi">Sci-Fi</button>
+                <button class="filter-btn" data-filter="comedy">Comedy</button>
+            </div>
+        </div>
+        <div class="movies-grid" id="moviesGrid">
+            {% if db_connected and movies %}
+                {% for movie in movies %}
+                    <div class="movie-card" data-category="{{ movie.category }}">
+                        <div class="movie-poster">
+                            <img src="{{ movie.image_url }}" alt="{{ movie.title }}" loading="lazy">
+                            <div class="movie-rating-badge">
+                                <i class="fas fa-star"></i>
+                                <span>{{ movie.rating }}</span>
+                            </div>
+                        </div>
+                        <div class="movie-info">
+                            <h3>{{ movie.title }}</h3>
+                            <div class="movie-meta">
+                                <span class="movie-genre">{{ movie.genre }}</span>
+                                <span>{{ movie.year }}</span>
+                            </div>
+                            <div class="movie-reviews-count">
+                                <i class="fas fa-comment"></i>
+                                <span>{{ movie.reviews_count|default(0) }} reviews</span>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section id="reviews" class="reviews-section">
+        <div class="section-header">
+            <h2>Latest Reviews</h2>
+            <a href="#" class="view-all">View All <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="reviews-grid" id="reviewsGrid">
+            {% if db_connected and reviews %}
+                {% for review in reviews %}
+                    <div class="review-card">
+                        <div class="review-header">
+                            <div class="reviewer-avatar">{{ review.reviewer_name[0]|upper }}</div>
+                            <div class="reviewer-info">
+                                <h4>{{ review.reviewer_name }}</h4>
+                                <span>{{ review.created_at.strftime('%b %d, %Y') if review.created_at else 'Recently' }}</span>
+                            </div>
+                            <div class="review-rating">
+                                {% for i in range(5) %}
+                                    <i class="fas fa-star {{ 'active' if i < review.rating else '' }}"></i>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="review-movie">
+                            <img src="{{ review.movie_image }}" alt="{{ review.movie_title }}">
+                            <h5>{{ review.movie_title }}</h5>
+                        </div>
+                        <p class="review-text">{{ review.review_text }}</p>
+                        <div class="review-footer">
+                            <div class="review-likes">
+                                <button><i class="fas fa-thumbs-up"></i> <span>124</span></button>
+                                <button><i class="fas fa-thumbs-down"></i> <span>8</span></button>
+                            </div>
+                            <button><i class="fas fa-reply"></i> Reply</button>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Write Review Section -->
+    <section class="write-review-section">
+        <div class="write-review-container">
+            <h2>Share Your Review</h2>
+            <p>Have you watched a movie recently? Share your thoughts with our community!</p>
+            <form id="reviewForm" class="review-form">
+                <div class="form-group">
+                    <select id="movieTitle" name="movie_id" required>
+                        <option value="">Select Movie</option>
+                        {% if db_connected and movies %}
+                            {% for movie in movies %}
+                                <option value="{{ movie.id }}">{{ movie.title }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="9">Dune: Part Two</option>
+                            <option value="1">Oppenheimer</option>
+                            <option value="2">Barbie</option>
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <input type="text" id="reviewerName" name="reviewer_name" placeholder="Your Name" required>
+                </div>
+                <div class="form-group">
+                    <div class="rating-input">
+                        <span>Your Rating:</span>
+                        <div class="star-rating" id="starRating">
+                            <i class="far fa-star" data-rating="1"></i>
+                            <i class="far fa-star" data-rating="2"></i>
+                            <i class="far fa-star" data-rating="3"></i>
+                            <i class="far fa-star" data-rating="4"></i>
+                            <i class="far fa-star" data-rating="5"></i>
+                        </div>
+                        <input type="hidden" id="ratingValue" name="rating" value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <textarea id="reviewText" name="review_text" placeholder="Write your review..." rows="5" required></textarea>
+                </div>
+                <button type="submit" class="btn-primary">Submit Review</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Recommendations Section -->
+    <section id="recommendations" class="recommendations-section">
+        <div class="section-header">
+            <h2>Recommended For You</h2>
+            <p class="section-subtitle">Based on your viewing history and preferences</p>
+        </div>
+        <div class="recommendations-grid" id="recommendationsGrid">
+            {% if db_connected and movies %}
+                {% set matches = [95, 92, 88, 85] %}
+                {% for movie in movies[:4] %}
+                    <div class="recommendation-card">
+                        <span class="recommendation-badge">Recommended</span>
+                        <div class="recommendation-poster">
+                            <img src="{{ movie.image_url }}" alt="{{ movie.title }}" loading="lazy">
+                            <div class="recommendation-overlay">
+                                <div class="recommendation-rating">
+                                    <i class="fas fa-star"></i>
+                                    <span>{{ movie.rating }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="recommendation-info">
+                            <h3>{{ movie.title }}</h3>
+                            <div class="recommendation-meta">
+                                <span>{{ movie.year }}</span>
+                                <span>{{ movie.genre }}</span>
+                            </div>
+                            <span class="recommendation-match">{{ matches[loop.index0] }}% Match</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Newsletter Section -->
+    <section class="newsletter-section">
+        <div class="newsletter-container">
+            <h2>Stay Updated</h2>
+            <p>Get the latest movie news, reviews, and recommendations delivered to your inbox.</p>
+            <form class="newsletter-form" id="newsletterForm">
+                <input type="email" name="email" placeholder="Enter your email" required>
+                <button type="submit" class="btn-primary">Subscribe</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <div class="logo">
+                    <i class="fas fa-film"></i>
+                    <span>CineScore</span>
+                </div>
+                <p>Your trusted source for movie ratings, reviews, and personalized recommendations.</p>
+                <div class="social-links">
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-instagram"></i></a>
+                    <a href="#"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+            <div class="footer-section">
+                <h3>Quick Links</h3>
+                <ul>
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#movies">Movies</a></li>
+                    <li><a href="#reviews">Reviews</a></li>
+                    <li><a href="#recommendations">Recommendations</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Categories</h3>
+                <ul>
+                    <li><a href="#">Action</a></li>
+                    <li><a href="#">Drama</a></li>
+                    <li><a href="#">Sci-Fi</a></li>
+                    <li><a href="#">Comedy</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <ul>
+                    <li><i class="fas fa-envelope"></i> info@cinescore.com</li>
+                    <li><i class="fas fa-phone"></i> +1 (555) 123-4567</li>
+                    <li><i class="fas fa-map-marker-alt"></i> Los Angeles, CA</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 CineScore. All rights reserved.</p>
+        </div>
+    </footer>
+
+    {% if not db_connected %}
+        <div style="position: fixed; bottom: 10px; right: 10px; background: #ef4444; color: white; padding: 10px 20px; border-radius: 5px; z-index: 1000;">
+            <a href="/setup" style="color: white; text-decoration: underline;">Database not connected - Click to Setup</a>
+        </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
+

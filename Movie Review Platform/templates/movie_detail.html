@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }} - Reviews & Ratings - CineScore{% endblock %}
+
+{% block content %}
+<!-- Movie Hero -->
+<section class="hero hero-movie" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('{{ movie.image_url }}');">
+    <div class="hero-content">
+        <span class="hero-badge">Top Rated</span>
+        <h1 class="hero-title">{{ movie.title }}</h1>
+        <div class="hero-meta">
+            <span class="genre">{{ movie.genre }}</span>
+            <span class="year">{{ movie.year }}</span>
+            <span class="duration">{{ movie.duration }}</span>
+        </div>
+        <div class="hero-rating">
+            <div class="stars">
+                {% for i in range(5) %}
+                    {% if i < (movie.rating|int) %}
+                        <i class="fas fa-star"></i>
+                    {% elif i == (movie.rating|int) and movie.rating % 1 >= 0.5 %}
+                        <i class="fas fa-star-half-alt"></i>
+                    {% else %}
+                        <i class="far fa-star"></i>
+                    {% endfor %}
+                </div>
+            </div>
+            <span class="rating-number">{{ "%.1f"|format(movie.rating) }}/10</span>
+            <span class="review-count">({{ movie.reviews_count }} reviews)</span>
+        </div>
+        <p class="hero-description">{{ movie.description }}</p>
+        <div class="hero-buttons">
+            <button class="btn-primary" onclick="shareMovie({{ movie.id }})">
+                <i class="fas fa-share-alt"></i> Share
+            </button>
+            <button class="btn-secondary" onclick="addToWatchlist({{ movie.id }})">
+                <i class="fas fa-plus"></i> Watchlist
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- Movie Details -->
+<section class="movie-details">
+    <div class="container">
+        <div class="details-grid">
+            <div class="main-content">
+                <!-- Reviews Section -->
+                <div class="section-header">
+                    <h2>Reviews ({{ reviews|length }})</h2>
+                </div>
+                <div class="reviews-grid" id="movieReviews">
+                    {% for review in reviews %}
+                    <div class="review-card">
+                        <div class="review-header">
+                            <div class="reviewer-avatar">{{ review.reviewer_name[0]|upper }}</div>
+                            <div class="reviewer-info">
+                                <h4>{{ review.reviewer_name }}</h4>
+                                <span>{{ review.created_at.strftime('%B %d, %Y') }}</span>
+                            </div>
+                            <div class="review-rating">
+                                {% for i in range(5) %}
+                                    <i class="fas fa-star {{ 'active' if i < review.rating else '' }}"></i>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="review-text">{{ review.review_text }}</p>
+                        {% if current_user.is_authenticated %}
+                        <div class="review-actions">
+                            <button onclick="deleteReview({{ review.id }})" class="btn-delete">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if not reviews %}
+                <div class="no-reviews">
+                    <i class="fas fa-comment-slash"></i>
+                    <h3>No reviews yet</h3>
+                    <p>Be the first to review {{ movie.title }}</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Write Review Sidebar -->
+            <aside class="sidebar">
+                <div class="write-review-widget">
+                    <h3>Write a Review</h3>
+                    {% if current_user.is_authenticated %}
+                    <form id="reviewForm-{{ movie.id }}" class="review-form">
+                        <div class="form-group">
+                            <input type="text" id="reviewerName-{{ movie.id }}" name="reviewer_name" placeholder="Your Name" value="{{ current_user.name }}" readonly>
+                            <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                        </div>
+                        <div class="form-group">
+                            <div class="rating-input">
+                                <span>Your Rating:</span>
+                                <div class="star-rating" id="starRating-{{ movie.id }}">
+                                    <i class="far fa-star" data-rating="1"></i>
+                                    <i class="far fa-star" data-rating="2"></i>
+                                    <i class="far fa-star" data-rating="3"></i>
+                                    <i class="far fa-star" data-rating="4"></i>
+                                    <i class="far fa-star" data-rating="5"></i>
+                                </div>
+                                <input type="hidden" id="ratingValue-{{ movie.id }}" name="rating" value="0">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <textarea id="reviewText-{{ movie.id }}" name="review_text" placeholder="Share your thoughts..." rows="4" required></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary">Submit Review</button>
+                    </form>
+                    {% else %}
+                    <p><a href="{{ url_for('auth_login') }}">Log in</a> to write reviews</p>
+                    {% endif %}
+                </div>
+
+                <!-- Movie Stats -->
+                <div class="movie-stats">
+                    <h4>Movie Stats</h4>
+                    <div class="stat-item">
+                        <span>Genre:</span>
+                        <span>{{ movie.genre }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Duration:</span>
+                        <span>{{ movie.duration }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Year:</span>
+                        <span>{{ movie.year }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Avg Rating:</span>
+                        <span>{{ "%.1f"|format(movie.rating) }}/10</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Total Reviews:</span>
+                        <span>{{ movie.reviews_count }}</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+initMovieDetail({{ movie.id }});
+
+// Initialize review form for this movie
+const formId = 'reviewForm-{{ movie.id }}';
+const movieId = {{ movie.id }};
+const form = document.getElementById(formId);
+if (form) {
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        const data = {
+            movie_id: movieId,
+            reviewer_name: formData.get('reviewer_name'),
+            rating: parseInt(document.getElementById('ratingValue-{{ movie.id }}').value),
+            review_text: formData.get('review_text')
+        };
+        
+        try {
+            const response = await fetch('/api/reviews', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (result.success) {
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('Error submitting review');
+        }
+    });
+}
+</script>
+{% endblock %}
+

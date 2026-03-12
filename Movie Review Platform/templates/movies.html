@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Movies Catalog - CineScore{% endblock %}
+
+{% block content %}
+<!-- Hero Banner for Movies Page -->
+<section class="hero hero-small">
+    <div class="hero-content">
+        <h1 class="hero-title">Movie Catalog</h1>
+        <p class="hero-description">Browse our collection of popular movies and discover new favorites with community ratings and reviews.</p>
+    </div>
+</section>
+
+<!-- Movies Catalog -->
+<section class="movies-section">
+    <div class="container">
+        <div class="section-header">
+            <h2>All Movies ({{ movies|length }})</h2>
+            <div class="page-controls">
+                {% if prev_page %}
+                    <a href="?page={{ prev_page }}&search={{ search_query|urlencode }}&category={{ category|urlencode }}" class="btn-secondary">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </a>
+                {% endif %}
+                <span class="page-info">Page {{ current_page }} of {{ total_pages }}</span>
+                {% if next_page %}
+                    <a href="?page={{ next_page }}&search={{ search_query|urlencode }}&category={{ category|urlencode }}" class="btn-secondary">
+                        Previous <i class="fas fa-chevron-right"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-row">
+            <div class="filter-buttons">
+                <a href="{{ url_for('movies') }}" class="filter-btn {{ 'active' if not category else '' }}">All</a>
+                <a href="{{ url_for('movies', category='action') }}" class="filter-btn {{ 'active' if category == 'action' }}">Action</a>
+                <a href="{{ url_for('movies', category='drama') }}" class="filter-btn {{ 'active' if category == 'drama' }}">Drama</a>
+                <a href="{{ url_for('movies', category='sci-fi') }}" class="filter-btn {{ 'active' if category == 'sci-fi' }}">Sci-Fi</a>
+                <a href="{{ url_for('movies', category='comedy') }}" class="filter-btn {{ 'active' if category == 'comedy' }}">Comedy</a>
+            </div>
+            <form method="GET" class="search-form">
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Search movies..." class="search-input">
+                <select name="category">
+                    <option value="">All Categories</option>
+                    <option value="action" {{ 'selected' if category == 'action' }}>Action</option>
+                    <option value="drama" {{ 'selected' if category == 'drama' }}>Drama</option>
+                    <option value="sci-fi" {{ 'selected' if category == 'sci-fi' }}>Sci-Fi</option>
+                    <option value="comedy" {{ 'selected' if category == 'comedy' }}>Comedy</option>
+                </select>
+                <button type="submit" class="btn-primary">Filter</button>
+            </form>
+        </div>
+
+        <!-- Movies Grid -->
+        <div class="movies-grid" id="moviesGrid">
+            {% for movie in movies %}
+            <div class="movie-card" onclick="viewMovie({{ movie.id }})">
+                <div class="movie-poster">
+                    <img src="{{ movie.image_url }}" alt="{{ movie.title }}" loading="lazy">
+                    <div class="movie-rating-badge">
+                        <i class="fas fa-star"></i>
+                        <span>{{ movie.rating }}</span>
+                    </div>
+                </div>
+                <div class="movie-info">
+                    <h3>{{ movie.title }}</h3>
+                    <div class="movie-meta">
+                        <span class="movie-genre">{{ movie.genre }}</span>
+                        <span>{{ movie.year }}</span>
+                    </div>
+                    <div class="movie-reviews-count">
+                        <i class="fas fa-comment"></i>
+                        <span>{{ movie.reviews_count }} reviews</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if not movies %}
+        <div class="no-results">
+            <i class="fas fa-search"></i>
+            <h3>No movies found</h3>
+            <p>Try adjusting your search or filter criteria</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewMovie(movieId) {
+    window.location.href = `/movie/${movieId}`;
+}
+
+// Load movies dynamically on filter change (optional enhancement)
+document.querySelector('.search-form')?.addEventListener('submit', function() {
+    // Can add AJAX loading here
+});
+</script>
+{% endblock %}
+
